@@ -17,18 +17,22 @@ Once armed, it handles entries, fills and exits automatically while an operator 
 
 ```mermaid
 flowchart TD
-    K["Single KiteTicker WebSocket"]
-    K -->|Market ticks| F["In-memory trigger + intent queue<br/>No I/O · target under 50 µs per batch"]
-    F -->|Order intent| E["Marketable LIMIT executor<br/>IOC repricing + LPP retries"]
-    F -->|Tick batches| R["Recorder thread · NDJSON / Zstandard"]
-    B["Local order budget<br/>10/s · 400/min · 5,000/day"] --> E
-    E -->|Order records| P["Fill reconciliation + exit manager"]
-    K -->|Order updates| P
-    S["Broker positions REST poll"] --> P
-    P -->|Exit intent| E
-    P --> A["FastAPI · REST + WebSocket"]
-    A <--> C["React 18 + TypeScript operator console"]
+    K[KiteTicker] -->|Ticks| F[Trigger]
+    F -->|Intent| E[Limit orders]
+    F -->|Batches| R[Recorder]
+    B[Rate limiter] --> E
+    E -->|Orders| P[Position book]
+    K -->|Fills| P
+    S[REST poll] --> P
+    P --> X[Exit manager]
+    X -->|Exit intent| E
+    P --> A[FastAPI]
+    A <--> C[React console]
 ```
+
+One KiteTicker WebSocket carries ticks and order updates. The trigger queues order intents without I/O, targeting under 50 µs per batch. A separate thread records ticks as NDJSON with optional Zstandard compression.
+
+The executor reprices marketable LIMIT orders after incomplete IOC fills and retries price protection rejections. The local budget allows 10 orders per second, 400 per minute and 5,000 per day. FastAPI serves the React console over REST and WebSocket.
 
 - **A bounded watchlist.** The [universe builder](backend/engine/universe.py) buffers candidates near the ranking cutoff. The example targets 2,400 subscriptions under a 3,000-instrument configuration ceiling.
 - **A clock-bound entry window.** A late restart cannot reopen the morning window. [Daily-cycle tests](tests/test_daily_cycle.py) exercise restarts and consecutive sessions.
