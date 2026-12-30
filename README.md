@@ -111,6 +111,7 @@ wrangler.jsonc       Cloudflare Workers static assets
 
 | Document | What it covers |
 | --- | --- |
+| [Opening-Minute First-Tick Momentum](docs/STRATEGY_SPEC.md) | Session clock, contract selection, trigger, order retries and exits |
 | [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) | Current behavior, failure cases and trade-offs |
 | [01 · Implementation plan](docs/01_IMPLEMENTATION_PLAN.md) | Original scope and constraints |
 | [02 · System design](docs/02_SYSTEM_DESIGN_AND_INTERFACES.md) | Threads, contracts and proposed adapters |
