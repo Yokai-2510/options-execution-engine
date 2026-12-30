@@ -72,26 +72,26 @@ def test_the_hash_records_its_iteration_count():
 # ------------------------------------------------------------------- sessions
 
 def test_a_session_round_trips():
-    tok = issue_session("vijay", SECRET, ttl_seconds=3600)
+    tok = issue_session("operator", SECRET, ttl_seconds=3600)
     claims = read_session(tok, SECRET)
-    assert claims and claims["u"] == "vijay"
+    assert claims and claims["u"] == "operator"
 
 
 def test_an_expired_session_is_refused():
-    tok = issue_session("vijay", SECRET, ttl_seconds=1, now=time.time() - 60)
+    tok = issue_session("operator", SECRET, ttl_seconds=1, now=time.time() - 60)
     assert read_session(tok, SECRET) is None
 
 
 def test_a_session_signed_with_another_secret_is_refused():
     """Rotating auth_token must invalidate every outstanding session."""
-    tok = issue_session("vijay", SECRET, ttl_seconds=3600)
+    tok = issue_session("operator", SECRET, ttl_seconds=3600)
     assert read_session(tok, SECRET + "x") is None
 
 
 def test_claims_cannot_be_edited_without_the_secret():
     """The forgery that matters: extend your own expiry, or become someone else."""
     import base64, json
-    tok = issue_session("vijay", SECRET, ttl_seconds=3600)
+    tok = issue_session("operator", SECRET, ttl_seconds=3600)
     _, body, sig = tok.split(".")
     claims = json.loads(base64.urlsafe_b64decode(body + "=="))
     claims["u"] = "admin"
@@ -120,20 +120,20 @@ def test_a_malformed_token_is_refused(junk):
 def test_issuing_without_a_secret_is_an_error():
     """Sessions signed with an empty key would be trivially forgeable."""
     with pytest.raises(ValueError):
-        issue_session("vijay", "", ttl_seconds=60)
+        issue_session("operator", "", ttl_seconds=60)
 
 
 def test_reading_without_a_secret_refuses_rather_than_allows():
-    tok = issue_session("vijay", SECRET, ttl_seconds=60)
+    tok = issue_session("operator", SECRET, ttl_seconds=60)
     assert read_session(tok, "") is None
 
 
 # -------------------------------------------------------------------- lookup
 
 def test_usernames_match_case_insensitively():
-    users = [{"username": "Vijay", "password_hash": "x"}]
-    assert find_user(users, "vijay") is users[0]
-    assert find_user(users, "  VIJAY ") is users[0]
-    assert find_user(users, "vijayy") is None
-    assert find_user([], "vijay") is None
-    assert find_user(None, "vijay") is None
+    users = [{"username": "Operator", "password_hash": "x"}]
+    assert find_user(users, "operator") is users[0]
+    assert find_user(users, "  OPERATOR ") is users[0]
+    assert find_user(users, "operatory") is None
+    assert find_user([], "operator") is None
+    assert find_user(None, "operator") is None

@@ -5,10 +5,10 @@
 // vite.config.ts as if they were a website. The three things it cannot infer are
 // pinned here -- what to serve, how to route an SPA, and that a URL should exist.
 //
-// `name` must keep matching the existing Worker or a deploy creates a second one.
+// This names the Worker. Configure Cloudflare Pages separately.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tg-tl-first-tick-zerodha",
+  "name": "options-execution-engine",
   "compatibility_date": "2026-08-12",
 
   // There is no Worker script -- this is assets-only, so no "main" entry.

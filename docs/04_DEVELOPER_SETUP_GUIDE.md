@@ -1,5 +1,7 @@
 # Developer Setup Guide — EC2, Network, TLS, Backend ⇄ Frontend
 
+> Design reference. For the current trigger, supported brokers and performance targets, see [Architecture decisions](ARCHITECTURE_DECISIONS.md).
+
 **Companion to:** `SYSTEM_DESIGN_AND_INTERFACES.md` (the contract) and
 `FIRSTTICK_SYSTEM_IMPLEMENTATION_PLAN.md` (the plan).
 
@@ -152,8 +154,7 @@ cat > /opt/firsttick/config/credentials.json <<'EOF'
 EOF
 chmod 600 /opt/firsttick/config/credentials.json
 ```
-Add `config/credentials.json` to `.gitignore`. **Never commit it.** (The credentials currently sitting
-in plaintext inside `Vijay915/login.py` should move here too, and that file's secrets rotated.)
+Keep credentials in the ignored file. Rotate any keys exposed in older scripts.
 
 ### 4.2 Key config values for this deployment
 

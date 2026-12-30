@@ -1,0 +1,21 @@
+# Only application source and the dependency manifest enter the build.
+**
+!requirements.txt
+!backend/
+!backend/**
+**/__pycache__/
+**/*.py[cod]
+**/*.log
+**/*.ndjson*
+**/*.jsonl
+**/.env*
+**/*.pem
+**/*.key
+**/credentials.json
+.git
+.venv
+config/
+frontend/
+frontend/node_modules/
+data/
+logs/

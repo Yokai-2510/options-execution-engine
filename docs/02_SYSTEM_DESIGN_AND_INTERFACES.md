@@ -1,5 +1,7 @@
 # First-Tick Open-Drive System — System Design & Interface Specification
 
+> Design reference. Upstox is proposed only. The running engine requires Kite data and checks `trading_mode.mode` for paper execution. For the current trigger, supported brokers and performance targets, see [Architecture decisions](ARCHITECTURE_DECISIONS.md).
+
 **Companion to:** `FIRSTTICK_SYSTEM_IMPLEMENTATION_PLAN.md` (rationale, phasing, verified platform facts).
 This document is the **contract**: architecture, module boundaries, data schemas, broker layer,
 frontend APIs, and connection procedure.

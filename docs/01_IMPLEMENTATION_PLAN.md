@@ -1,7 +1,9 @@
 # First-Tick Open-Drive System — Implementation Plan (Zerodha / Kite Connect)
 
+> Design reference. For the current trigger, supported brokers and performance targets, see [Architecture decisions](ARCHITECTURE_DECISIONS.md).
+
 > **Status:** Design document. No code written yet.
-> **Scope:** Backend only — engine, tick recorder, Zerodha facade, REST + WebSocket APIs.
+> **Original scope:** Backend — engine, tick recorder, Zerodha facade, REST + WebSocket APIs.
 > Frontend is out of scope (it consumes these APIs; hosted separately on Vercel/GitHub Pages).
 > **Strategy:** Single strategy — *trade the first tick showing a positive premium difference*.
 > Direction logic is the existing one. No multi-strategy framework.
@@ -59,7 +61,7 @@ These were checked against Kite's live docs, not assumed. **They drive the desig
 
 ---
 
-## 3. What we take from `rank_mementum_setup_vijay` — and what we drop
+## 3. What we take from `the earlier rank-momentum system` — and what we drop
 
 I read the repo (Backend ≈ 13k LOC). Verdict per subsystem:
 
@@ -843,5 +845,5 @@ single chronological file tells the complete story of the session.
 - [Zerodha — physical settlement policy](https://support.zerodha.com/category/trading-and-markets/trading-faqs/f-otrading/articles/policy-on-physical-settlement) — compulsory delivery, expiry-window restrictions
 - [NSE — equity pre-open session](https://www.nseindia.com/static/products-services/equity-market-pre-open) — 09:00–09:08 order collection, matching, no new orders 09:08→09:15
 - [NSE pre-open for equity derivatives (from 8 Dec 2025)](https://stocko.in/nse-introduces-pre-open-session-for-equity-derivatives-fo/) — **futures only (current-month stock + index); stock and index options excluded** — the basis for §5.2
-- Local: `e:\Projects\rank_mementum_setup_vijay-main\Backend\` (architecture reference, ~13k LOC reviewed)
-- Production: `~/Vijay915/algo_code.py` on your existing algo host (first-tick logic, LPP retry, expiry roll, marketable-ask pricing)
+- Earlier rank-momentum implementation (architecture reference)
+- Earlier production script (first-tick logic, LPP retry, expiry roll, marketable-ask pricing)

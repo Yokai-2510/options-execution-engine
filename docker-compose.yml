@@ -1,0 +1,38 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ./config/config.json
+        target: /app/settings.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config/credentials.json
+        target: /app/config/credentials.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - ticks:/app/data
+      - logs:/app/logs
+    command:
+      - python
+      - -c
+      - |
+        import json, os, sys
+        from pathlib import Path
+        config = json.loads(Path("settings.json").read_text(encoding="utf-8"))
+        api = config["api"]
+        if not api.get("auth_token") or api["auth_token"].startswith("REPLACE_ME"):
+            sys.exit("Set a private api.auth_token before starting Compose")
+        if config["trading_mode"]["mode"] != "paper":
+            sys.exit("Local Compose requires paper mode")
+        api["host"] = "0.0.0.0"
+        Path("config/config.json").write_text(json.dumps(config), encoding="utf-8")
+        os.execl(sys.executable, sys.executable, "backend/main.py", "--once")
+volumes:
+  ticks:
+  logs:

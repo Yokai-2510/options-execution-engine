@@ -5,7 +5,7 @@ Generate a password hash for `api.users`, or add an account outright.
     python -m backend.tools.passwd 'my password'
 
     # or write the account straight into the config
-    python -m backend.tools.passwd 'my password' --user vijay --config config/config.json
+    python -m backend.tools.passwd 'my password' --user operator --config config/config.json
 
 Reading the password from argv is fine here and awkward to avoid: this is run by
 the operator on their own box. Pass --stdin to keep it out of shell history.

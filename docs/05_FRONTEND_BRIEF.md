@@ -1,5 +1,7 @@
 # Frontend Brief — TG/TL First-Tick Operator Console
 
+> Design reference. For the current trigger, supported brokers and performance targets, see [Architecture decisions](ARCHITECTURE_DECISIONS.md).
+
 **Hand this whole document to the builder.** It is self-contained: design direction,
 live connection details, every endpoint with **real captured payloads**, the
 WebSocket protocol, screen-by-screen data mapping, and formatting rules.
@@ -98,26 +100,25 @@ sentence explaining *why* it is empty (see §9).
 
 ---
 
-## 3. Connection — live values
+## 3. Connection — example values
 
 ```
-REST base   https://15-252-140-30.sslip.io/api/v1
-WebSocket   wss://15-252-140-30.sslip.io/api/v1/ws
+REST base   https://203-0-113-10.sslip.io/api/v1
+WebSocket   wss://203-0-113-10.sslip.io/api/v1/ws
 ```
 
-Real Let's Encrypt certificate, valid in every browser. **No proxy needed, no mixed
-content, no certificate exception.** Call it directly from the Vercel page.
+Replace these placeholders with a TLS-enabled API host. See the [console deployment guide](../frontend/README.md).
 
 ### Vercel environment variables
 ```
-VITE_API_BASE = https://15-252-140-30.sslip.io/api/v1
-VITE_WS_URL   = wss://15-252-140-30.sslip.io/api/v1/ws
+VITE_API_BASE = https://203-0-113-10.sslip.io/api/v1
+VITE_WS_URL   = wss://203-0-113-10.sslip.io/api/v1/ws
 ```
 Vite inlines these at build time — a change requires a redeploy.
 
 ### Auth
 
-A single shared bearer token. The operator pastes it once.
+The current console supports username/password sessions and an advanced bearer-token option. The original token flow follows.
 
 - Store in **`sessionStorage`**, never `localStorage`.
 - Send on every request except `/health`:

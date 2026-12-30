@@ -138,7 +138,7 @@ def test_a_successful_run_reports_every_step_and_real_capital(tmp_path, monkeypa
 
     class FakeKite:
         def profile(self):
-            return {"user_name": "Vijay", "email": "v@example.com",
+            return {"user_name": "Operator", "email": "v@example.com",
                     "user_id": "AB1234", "broker": "ZERODHA"}
         def margins(self):
             return {"equity": {"available": {"live_balance": 250000.0,
@@ -147,14 +147,14 @@ def test_a_successful_run_reports_every_step_and_real_capital(tmp_path, monkeypa
         def instruments(self, exch):
             return [{"tradingsymbol": "X"}] * 3
     monkeypatch.setattr(kauth, "login", lambda *a, **k: (
-        FakeKite(), type("S", (), {"user_name": "Vijay", "user_id": "AB1234"})()))
+        FakeKite(), type("S", (), {"user_name": "Operator", "user_id": "AB1234"})()))
 
     res = run_test(creds=FULL, data_dir=tmp_path)
     assert res["ok"] is True, res["checks"]
     assert [c["name"] for c in res["checks"]] == [
         "credentials present", "authenticate", "profile", "margins",
         "instrument master (NFO)"]
-    assert res["profile"]["user_name"] == "Vijay"
+    assert res["profile"]["user_name"] == "Operator"
     assert res["capital"]["available"] == 250000.0
     assert all("ms" in c for c in res["checks"][1:]), "each call must be timed"
 
@@ -165,13 +165,13 @@ def test_a_partial_failure_still_reports_the_checks_that_passed(tmp_path, monkey
 
     class HalfKite:
         def profile(self):
-            return {"user_name": "Vijay"}
+            return {"user_name": "Operator"}
         def margins(self):
             raise RuntimeError("rate limited")
         def instruments(self, exch):
             return [{"tradingsymbol": "X"}]
     monkeypatch.setattr(kauth, "login", lambda *a, **k: (
-        HalfKite(), type("S", (), {"user_name": "Vijay", "user_id": "AB1234"})()))
+        HalfKite(), type("S", (), {"user_name": "Operator", "user_id": "AB1234"})()))
 
     res = run_test(creds=FULL, data_dir=tmp_path)
     assert res["ok"] is False

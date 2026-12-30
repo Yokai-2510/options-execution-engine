@@ -118,9 +118,8 @@ class BrokerCfg(_Base):
     `data_broker`  : zerodha           — feed, instrument master, quotes
     `trade_broker` : zerodha | paper   — orders and the position book
 
-    Splitting them is useful in practice: running data on one broker with
-    `trade_broker: paper` touches no Zerodha API key at all, so it cannot
-    disturb another system already using that key.
+    The running application authenticates with Kite for data. Order simulation
+    depends on trading_mode.mode, not on trade_broker alone.
     """
 
     data_broker: DataBroker = DataBroker.ZERODHA

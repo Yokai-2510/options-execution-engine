@@ -1,5 +1,7 @@
 # BUILD SPEC — Implementation Rules, Algorithms & Test Vectors
 
+> Design reference. Upstox is proposed only. The running engine requires Kite data and checks `trading_mode.mode` for paper execution. For the current trigger, supported brokers and performance targets, see [Architecture decisions](ARCHITECTURE_DECISIONS.md).
+
 **Audience:** whoever (human or LLM) writes the code.
 **Purpose:** remove all ambiguity. Every algorithm that can be got wrong is specified here with
 pseudocode, edge cases, and test vectors with exact expected values.

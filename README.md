@@ -1,106 +1,117 @@
-# TG/TL First-Tick — Zerodha Open-Drive System
+# Options Execution Engine
 
-Intraday options system on **Zerodha Kite Connect**. At the open it watches the top-N gainers and
-losers of the Nifty 50 (plus selected indices) and enters on the **first tick showing a positive
-premium difference** against a pre-open reference.
+[![CI](https://github.com/Yokai-2510/options-execution-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/Yokai-2510/options-execution-engine/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
+![React 18 and TypeScript](https://img.shields.io/badge/React_18-TypeScript-3178C6)
+[![470 pytest tests](https://img.shields.io/badge/pytest-470_tests-26734D)](tests/)
+[![MIT License](https://img.shields.io/badge/license-MIT-475569)](LICENSE)
 
-> **Status: documentation complete, code not started.**
-> Everything needed to build it is in [`docs/`](docs/). Start with [`docs/README.md`](docs/README.md).
+An automated execution engine for the opening minutes of NSE options trading.<br>
+It ranks stocks after pre-open settlement, watches selected options and acts on the first qualifying uptick.<br>
+Once armed, it handles entries, fills and exits automatically while an operator monitors the session in a live console.
 
----
+**[Architecture case study](docs/ARCHITECTURE_DECISIONS.md)** · [Live demo (planned)](https://options-execution-engine.pages.dev) · [Integration tests](tests/test_integration.py)
 
-## What it does
+## From tick to position
 
-- **One process, one WebSocket, one tick recorder.**
-- **Trades options only** (index + stock). Equity and futures are subscribed for reference and
-  recording — never traded.
-- **08:55** — feed connects, recorder starts, all 50 Nifty stocks + index spots subscribed.
-- **09:00–09:08** — the NSE equity pre-open auction is recorded in full.
-- **09:09** — settlement snapshot → rank top-N gainers/losers (plus a buffer that is *subscribed, not
-  traded*) → subscribe those option chains + NIFTY / BANKNIFTY / SENSEX.
-- **09:14** — manual-entry cutoff; instrument set frozen.
-- **09:15** — first positive-difference tick fires a marketable limit entry.
-- **Exits** — Stop Loss · Target · Trailing SL · Trailing Target · Time · EOD · manual (broker or API).
-  Each independently toggleable with its own values.
-- **Paper / live** is a single config switch. Everything else is configurable too.
-- **Backend only.** The frontend is a separate client consuming REST + WebSocket.
-- **Broker-agnostic.** `data_broker` (zerodha | upstox) and `trade_broker`
-  (zerodha | upstox | paper) are chosen **independently** in config. Running data on
-  Upstox with `trade_broker: paper` touches no Zerodha key at all — the clean way to
-  test alongside a system already using that key.
+```mermaid
+flowchart TD
+    K["Single KiteTicker WebSocket"]
+    K -->|Market ticks| F["In-memory trigger + intent queue<br/>No I/O · target under 50 µs per batch"]
+    F -->|Order intent| E["Marketable LIMIT executor<br/>IOC repricing + LPP retries"]
+    F -->|Tick batches| R["Recorder thread · NDJSON / Zstandard"]
+    B["Local order budget<br/>10/s · 400/min · 5,000/day"] --> E
+    E -->|Order records| P["Fill reconciliation + exit manager"]
+    K -->|Order updates| P
+    S["Broker positions REST poll"] --> P
+    P -->|Exit intent| E
+    P --> A["FastAPI · REST + WebSocket"]
+    A <--> C["React 18 + TypeScript operator console"]
+```
 
-## Three facts that shaped the design
+- **A bounded watchlist.** The [universe builder](backend/engine/universe.py) buffers candidates near the ranking cutoff. The example targets 2,400 subscriptions under a 3,000-instrument configuration ceiling.
+- **A clock-bound entry window.** A late restart cannot reopen the morning window. [Daily-cycle tests](tests/test_daily_cycle.py) exercise restarts and consecutive sessions.
+- **A failed poll is different from an empty book.** A broker timeout leaves local positions intact. A confirmed empty snapshot can reconcile an external close.
+- **Explicit simulation.** Kite supplies data. The [executor](backend/engine/executor.py) uses `trading_mode.mode` to select simulated fills. Keep it set to `paper` during evaluation.
 
-1. **Order updates arrive on the same WebSocket as market data** (`on_order_update`) — real-time fills
-   need no second connection and no polling. **But Kite has no position stream:** positions are derived
-   from fills and reconciled against `GET /portfolio/positions`.
-2. **NSE options do not trade in the pre-open.** The F&O pre-open (from Dec 2025) covers *futures only*.
-   So an option's reference price is its **previous close**, and option chains are subscribed *after*
-   the 09:09 settlement, when the correct ATM is finally known.
-3. **Zerodha blocks MARKET orders on stock options.** Entries and exits are LIMIT-only, priced
-   marketably from live depth, with an IOC re-price ladder and LPP-rejection retry.
+## Dashboard Preview
 
----
+The dashboard tracks session state, open positions and order events. Screenshots of the dashboard and position detail will follow the hosted rollout.
 
-## Documentation
+## Quick start
 
-| # | Doc | Answers |
-|---|---|---|
-| 1 | [Implementation Plan](docs/01_IMPLEMENTATION_PLAN.md) | **Why** — objective, verified broker/exchange facts, latency strategy, build phases, size budget |
-| 2 | [System Design & Interfaces](docs/02_SYSTEM_DESIGN_AND_INTERFACES.md) | **What** — architecture, modules, data schemas, broker facade, REST + WebSocket APIs |
-| 3 | [Build Spec](docs/03_BUILD_SPEC.md) | **How** — 18 absolute rules, algorithms, test vectors, anti-patterns |
-| 4 | [Developer Setup Guide](docs/04_DEVELOPER_SETUP_GUIDE.md) | **Where** — EC2, network, systemd, HTTPS without a domain, Vercel wiring, ops |
+### Run the tests without broker credentials
 
-**Conflict rule:** for implementation details, the Build Spec wins.
+```sh
+git clone https://github.com/Yokai-2510/options-execution-engine.git
+cd options-execution-engine
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest
+```
 
----
+On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activate.ps1` for the environment steps.
+
+### Start a paper session
+
+Copy the templates once on a fresh checkout. Both local files are ignored by Git.
+
+```sh
+cp config/config.example.json config/config.json
+cp config/credentials.example.json config/credentials.json
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Set `api.auth_token` in `config/config.json` to the generated value. Keep the default loopback host and paper mode. Fill in your Kite credentials locally for the feed. **Paper mode still authenticates with Kite.** The `trade_broker` field alone does not enable simulation.
+
+```sh
+python backend/main.py --once
+```
+
+Check [API health](http://127.0.0.1:8080/api/v1/health). In a second terminal from the repository root, run the console with Node.js and npm.
+
+```sh
+cd frontend && npm ci && npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173) and use the advanced token option. See [frontend deployment](frontend/README.md) for Cloudflare Pages.
+
+### Docker alternative
+
+After configuring the two local files above, stop any native backend. Run from the root with Docker Compose v2.
+
+```sh
+docker compose up --build
+```
+
+Compose mounts the files read-only and prepares a container-local copy with the API bound to all container interfaces. Only host loopback port 8080 is published. Configuration changes inside the container reset on restart. Tick data and logs use named volumes. On Linux, grant UID 10001 read access to both inputs without making them world-readable.
 
 ## Repository layout
 
-```
-.
-├── docs/                  # the four specification documents
-├── config/
-│   ├── config.example.json        # full annotated config — copy to config.json
-│   └── credentials.example.json   # copy to credentials.json (gitignored, chmod 600)
-├── backend/
-│   ├── brokers/kite/      # broker facade: auth, ticker, orders, portfolio, instruments, quotes
-│   ├── engine/            # scheduler, universe, feed, trigger, executor, positions, exits, recorder
-│   └── api/               # FastAPI REST + WebSocket push
-├── deploy/
-│   ├── firsttick.service  # systemd unit
-│   └── Caddyfile.example  # TLS reverse proxy (sslip.io — no domain needed)
-├── tests/
-└── requirements.txt
+```text
+backend/             Engine, Kite adapter, API and configuration
+config/              Example settings and credential templates
+deploy/              Caddy and systemd deployment examples
+docs/                Case study and engineering specifications
+frontend/            React operator console
+tests/               Unit, lifecycle and API integration tests
+.github/workflows/ci.yml
+Dockerfile
+docker-compose.yml
+wrangler.jsonc       Cloudflare Workers static assets
 ```
 
-## Quick start (once code exists)
+## Documentation index
 
-```bash
-git clone https://github.com/Yokai-2510/tg_tl_first_tick_zerodha.git
-cd tg_tl_first_tick_zerodha
+| Document | What it covers |
+| --- | --- |
+| [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) | Current behavior, failure cases and trade-offs |
+| [01 · Implementation plan](docs/01_IMPLEMENTATION_PLAN.md) | Original scope and constraints |
+| [02 · System design](docs/02_SYSTEM_DESIGN_AND_INTERFACES.md) | Threads, contracts and proposed adapters |
+| [03 · Build specification](docs/03_BUILD_SPEC.md) | Algorithms and test vectors |
+| [04 · Developer setup](docs/04_DEVELOPER_SETUP_GUIDE.md) | Host provisioning, TLS and operations |
+| [05 · Frontend brief](docs/05_FRONTEND_BRIEF.md) | Screen designs and sample payloads |
 
-python3.12 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
-
-cp config/config.example.json      config/config.json
-cp config/credentials.example.json config/credentials.json
-chmod 600 config/credentials.json          # then fill in your Kite credentials
-
-./.venv/bin/python backend/main.py
-```
-
-Deployment (EC2 + public HTTPS with **no domain purchase**) is in
-[docs/04_DEVELOPER_SETUP_GUIDE.md](docs/04_DEVELOPER_SETUP_GUIDE.md).
-
-## Build order
-
-Phases are defined in [docs/01_IMPLEMENTATION_PLAN.md §19](docs/01_IMPLEMENTATION_PLAN.md).
-**Start with P2 — feed + recorder only.** It is read-only, safe to run alongside any existing algo,
-and immediately starts banking the tick data that every later phase is validated against.
-
-## Safety
-
-- `config/credentials.json` is gitignored. **Never commit credentials.**
-- Default `trading_mode.mode` is `paper`. Switch to `live` only after a paper soak.
-- Kill switch and panic-flatten endpoints are always reachable.
-- Broker limits enforced in code: 10 orders/s · 400/min · 5,000/day · 3,000 instruments · 3 WS connections.
+[MIT License](LICENSE) · Copyright 2026 Eshaan Sharma

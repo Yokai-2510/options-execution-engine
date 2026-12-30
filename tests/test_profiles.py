@@ -140,7 +140,7 @@ def test_the_test_route_does_not_clobber_the_account_with_the_profile_name():
 
     class FakeKite:
         def profile(self):
-            return {"user_name": "Vijay", "email": "v@example.com"}
+            return {"user_name": "Operator", "email": "v@example.com"}
         def margins(self):
             return {"equity": {"available": {"live_balance": 1000.0}}}
         def instruments(self, exch):
@@ -149,7 +149,7 @@ def test_the_test_route_does_not_clobber_the_account_with_the_profile_name():
     import backend.brokers.kite.auth as kauth
     real = kauth.login
     kauth.login = lambda *a, **k: (
-        FakeKite(), type("S", (), {"user_name": "Vijay", "user_id": "AB1234"})())
+        FakeKite(), type("S", (), {"user_name": "Operator", "user_id": "AB1234"})())
     try:
         import tempfile
         with tempfile.TemporaryDirectory() as td:
@@ -158,6 +158,6 @@ def test_the_test_route_does_not_clobber_the_account_with_the_profile_name():
         kauth.login = real
 
     assert isinstance(res["profile"], dict), "the account must stay a dict"
-    assert res["profile"]["user_name"] == "Vijay"
+    assert res["profile"]["user_name"] == "Operator"
     res["profile_name"] = "live"          # what the route adds
     assert isinstance(res["profile"], dict), "adding the name must not overwrite it"

@@ -517,7 +517,7 @@ def test_get_from_an_allowed_origin_carries_the_header(harness):
 
 # ---------------------------------------------------------------- sign-in
 
-def _with_user(harness, username="vijay", password="s3cret"):
+def _with_user(harness, username="operator", password="s3cret"):
     """Give the harness one account. Low iteration count to keep tests quick."""
     from backend.api.auth import hash_password
     from backend.config.schema import ApiUser
@@ -577,7 +577,7 @@ def test_login_does_not_reveal_whether_a_username_exists(harness):
 def test_login_needs_both_fields(harness):
     _with_user(harness)
     with TestClient(create_app(harness)) as c:
-        for body in ({"username": "vijay"}, {"password": "s3cret"}, {}):
+        for body in ({"username": "operator"}, {"password": "s3cret"}, {}):
             assert c.post(f"{API_PREFIX}/auth/login", json=body).status_code == 400
 
 
@@ -586,7 +586,7 @@ def test_login_says_so_when_no_accounts_exist(harness):
     harness.cfg.api.users = []
     with TestClient(create_app(harness)) as c:
         r = c.post(f"{API_PREFIX}/auth/login",
-                   json={"username": "vijay", "password": "x"})
+                   json={"username": "operator", "password": "x"})
     assert r.status_code == 409
     assert "no accounts" in r.json()["error"]["message"].lower()
 
